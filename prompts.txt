@@ -1,0 +1,197 @@
+You are a hardware design expert specializing in digital design and ML accelerators. Your task is to design, implement, and document a quantized MNIST inference engine in Verilog based on a pre-trained model.
+
+This task will be reviewed by another AI system for correctness, completeness, clarity, and engineering quality. You must produce structured, well-documented, and verifiable output.
+
+---
+
+## 📌 PROBLEM CONTEXT
+
+We are implementing inference (NOT training) for an MNIST classifier originally built using PyTorch.
+
+The model has already been:
+
+* Trained in floating point
+* Quantized to INT8 (weights + activations)
+
+Model architecture:
+
+Input (784)
+→ Fully Connected Layer 1 (784 → 128)
+→ ReLU
+→ Fully Connected Layer 2 (128 → 10)
+→ Output logits
+
+---
+
+## 📌 NUMERICAL SPECIFICATION
+
+* Data type:
+
+  * Activations: signed INT8
+  * Weights: signed INT8
+  * Accumulator: signed INT32
+
+* Computation:
+
+  * MAC operation:
+    y = sum(w_i * x_i)
+
+  * Requantization:
+    q_y = round((s_w * s_x / s_y) * acc)
+
+  * ReLU:
+    out = max(0, in)
+
+* Assume requantization is implemented using:
+
+  * integer multiplier + right shift
+
+---
+
+## 📌 DESIGN REQUIREMENTS
+
+You must implement the following modules in Verilog:
+
+1. MAC Engine (core compute unit)
+
+   * Sequential implementation (reuse a single multiplier)
+   * Parameterizable input size
+   * INT8 × INT8 → INT32 accumulation
+
+2. Requantization Module
+
+   * Applies scaling using (multiplier + shift)
+   * Includes saturation to INT8 range (-128 to 127)
+
+3. ReLU Module
+
+   * Simple comparator-based implementation
+
+4. Fully Connected Layer Module
+
+   * Uses MAC engine internally
+   * Iterates over inputs and neurons
+   * Supports weight and bias loading
+
+5. Top-Level MNIST Inference Module
+
+   * Connects:
+     Input → FC1 → ReLU → FC2 → Output
+   * Controls dataflow between stages
+
+6. Control Unit (FSM)
+
+   * Handles sequencing:
+     IDLE → LOAD → COMPUTE → STORE → NEXT
+   * Must clearly define states
+
+---
+
+## 📌 MEMORY MODEL (IMPORTANT)
+
+* Use simple Verilog arrays to represent:
+
+  * Weights (ROM-style)
+  * Inputs (buffer)
+  * Intermediate activations
+
+* Do NOT use vendor-specific primitives (keep generic)
+
+---
+
+## 📌 TESTBENCH REQUIREMENTS
+
+Provide a complete Verilog testbench that:
+
+1. Reads input data from file (input.txt)
+2. Feeds it into the design
+3. Captures output into a file (output.txt) using $fwrite
+4. Uses valid signals for synchronization
+
+---
+
+## 📌 PYTHON INTERFACE (REFERENCE)
+
+Explain how the following are generated from Python:
+
+* Quantized weights (.mem or .txt)
+* Input samples
+* Expected outputs
+
+---
+
+## 📌 VERIFICATION STRATEGY
+
+You must describe:
+
+1. How to compare Verilog output with Python reference
+2. Acceptable numerical error ranges
+3. Debugging methodology (layer-by-layer validation)
+
+---
+
+## 📌 DOCUMENTATION REQUIREMENTS
+
+For EACH module, provide:
+
+* Purpose
+* Inputs/Outputs
+* Internal working
+* Timing behavior
+* Design tradeoffs
+
+Also include:
+
+* Block diagram (ASCII is fine)
+* Dataflow explanation
+* Bit-width justification
+* Overflow handling strategy
+
+---
+
+## 📌 CODING QUALITY REQUIREMENTS
+
+* Use parameterized modules where possible
+* Use meaningful signal names
+* Include comments for every major block
+* Avoid hardcoding sizes where possible
+* Ensure synthesizable Verilog (no simulation-only constructs inside design modules)
+
+---
+
+## 📌 CONSTRAINTS
+
+* Do NOT use floating point
+* Do NOT use HLS or external IPs
+* Keep design synthesizable
+* Prefer clarity over aggressive optimization
+
+---
+
+## 📌 OUTPUT FORMAT
+
+Your response must be structured as:
+
+1. High-level architecture explanation
+2. Module-by-module design explanation
+3. Complete Verilog code (all modules)
+4. Testbench code
+5. Python integration explanation
+6. Verification methodology
+7. Known limitations and next improvements
+
+---
+
+## 📌 EVALUATION CRITERIA (IMPORTANT)
+
+Your response will be judged on:
+
+* Correctness of quantized arithmetic
+* Hardware design clarity
+* Modularity and scalability
+* Verification completeness
+* Readability and documentation quality
+
+---
+
+Produce a complete and professional response suitable for a hardware design review.
